@@ -46,3 +46,22 @@ jobs:
           npm start &
           for i in $(seq 1 20); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
           k6 run load/search.k6.js
+
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Start site and run Artillery
+        env:
+          BASE_URL: http://localhost:3000
+        run: |
+          npm start &
+          for i in $(seq 1 20); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          npx --yes artillery@2 run load/journey.artillery.yml
