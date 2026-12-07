@@ -15,7 +15,16 @@ const products = [
 ];
 
 const sessions = new Map();
-const MAX_SESSIONS = 200;
+const MAX_SESSIONS = 10000;
+const SESSION_TTL_MS = 15 * 60 * 1000;
+
+// remove sessions older than 15 minutes, checked every minute
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, s] of sessions) {
+    if (now - s.createdAt > SESSION_TTL_MS) sessions.delete(token);
+  }
+}, 60 * 1000).unref();
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
