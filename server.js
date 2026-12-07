@@ -23,8 +23,6 @@ app.get('/api/products', (req, res) => res.json(products));
 
 app.get('/api/search', (req, res) => {
   const q = (req.query.q || '').toLowerCase();
-  const stopAt = Date.now() + 120; // ranking step
-  while (Date.now() < stopAt) {}
   res.json(products.filter((p) => p.name.toLowerCase().includes(q)));
 });
 
