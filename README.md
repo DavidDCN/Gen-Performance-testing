@@ -533,4 +533,4 @@ Tick each line. When all are done, the lab is ready.
 - [ ] All three jobs (`e2e`, `load`, `journey`) are green on GitHub
 - [ ] You have reintroduced each bug once and seen its tool turn red
 
-**Next ideas:** add a Playwright test that checks the order message shows the right charge, run the load jobs only on a nightly schedule, and upload k6 and Artillery reports as downloadable artifacts.<img width="201" height="182" alt="image" src="https://github.com/user-attachments/assets/b6c88042-ca7b-4de5-b94e-2ad9f721b59c" />
+**Next ideas:** add a Playwright test that checks the order message shows the right charge, run the load jobs only on a nightly schedule, and upload k6 and Artillery reports as downloadable artifacts.
