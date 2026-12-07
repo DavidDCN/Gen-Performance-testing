@@ -1,0 +1,38 @@
+config:
+  target: "{{ $processEnvironment.BASE_URL }}"
+  phases:
+    - name: Warm up
+      duration: 10
+      arrivalRate: 5
+    - name: Ramp up
+      duration: 20
+      arrivalRate: 5
+      rampTo: 25
+    - name: Sustained
+      duration: 15
+      arrivalRate: 25
+  ensure:
+    thresholds:
+      - http.response_time.p95: 500
+    conditions:
+      - expression: "vusers.failed == 0"
+        strict: true
+
+scenarios:
+  - name: Browse and buy
+    flow:
+      - post:
+          url: "/api/session"
+          capture:
+            - json: "$.token"
+              as: token
+      - get:
+          url: "/api/products"
+      - think: 1
+      - post:
+          url: "/api/checkout"
+          json:
+            token: "{{ token }}"
+            items:
+              - id: 1
+                qty: 2
