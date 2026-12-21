@@ -4,64 +4,102 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: |
+          node --check server.js
+          node --check playwright.config.js
+
   e2e:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Run Playwright tests
         run: npx playwright test
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
 
   load:
+    needs: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - uses: grafana/setup-k6-action@v1
       - name: Start site and run k6
         run: |
           npm start &
           for i in $(seq 1 20); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
-          k6 run load/search.k6.js
+          k6 run --summary-export=k6-summary.json load/search.k6.js
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-summary
+          path: k6-summary.json
+          retention-days: 7
 
   journey:
+    needs: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Start site and run Artillery
         env:
           BASE_URL: http://localhost:3000
         run: |
           npm start &
           for i in $(seq 1 20); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
-          npx --yes artillery@2 run load/journey.artillery.yml
+          npx --yes artillery@2 run --output artillery-report.json load/journey.artillery.yml
+      - name: Upload Artillery report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: artillery-report
+          path: artillery-report.json
+          retention-days: 7
